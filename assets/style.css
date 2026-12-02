@@ -11,3 +11,9 @@
 
 /* Persian Jalali calendar input */
 .jalali-input-wrap{display:flex;gap:6px}.jalali-input-wrap input{flex:1;min-width:0;cursor:pointer}.jalali-input-wrap button{width:43px;border:1px solid #dfe5ed;border-radius:9px;background:#f3faf7;color:#278565;font-size:20px;cursor:pointer}.jalali-calendar{position:relative;z-index:8;margin-top:8px;padding:12px;background:#fff;border:1px solid #dfe5ed;border-radius:13px;box-shadow:0 12px 35px #17243a18;max-width:330px}.jalali-calendar[hidden]{display:none}.calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.calendar-head b{font-size:12px}.calendar-head button,.calendar-foot button{border:1px solid #e5eaf0;background:#f8fafc;border-radius:7px;padding:5px 10px;cursor:pointer}.calendar-week,.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.calendar-week{font-size:10px;color:#8993a2;margin-bottom:5px}.calendar-days button{border:0;background:#f5f7fa;border-radius:7px;padding:8px 2px;font-size:11px;cursor:pointer;color:#34445a}.calendar-days button:hover,.calendar-days button.chosen{background:#a8f0d1;color:#123d31;font-weight:800}.calendar-empty{min-height:31px}.calendar-foot{display:flex;justify-content:space-between;margin-top:10px}.calendar-foot button{font-size:10px;color:#367d68}
+
+/* Temporary animated SVG hero — inline SVG inherits the site's Persian Vazirmatn font */
+.hero-art{min-height:0;display:grid;place-items:center;position:relative}
+.hero-art>svg{display:block;width:100%;height:auto;max-width:560px;overflow:visible}
+.hero-art>.admin-trigger{position:absolute;left:50%;top:33.5%;transform:translate(-50%,-50%);width:76px;height:76px;padding:0;border:0;border-radius:50%;background:transparent;color:transparent;box-shadow:none;opacity:0;cursor:pointer;z-index:5}
+.hero-art>.admin-trigger:focus-visible{opacity:1;outline:3px solid #a8f0d1;outline-offset:4px}
