@@ -8,6 +8,10 @@ permissions:
   contents: write
   issues: read
 
+concurrency:
+  group: publish-video-main
+  cancel-in-progress: false
+
 jobs:
   publish:
     if: >-
@@ -36,7 +40,7 @@ jobs:
           number = int(os.environ["ISSUE_NUMBER"])
 
           def field(name, required=False):
-              pattern = rf"(?ms)^### {re.escape(name)}\\s*\\n+(.*?)(?=^### |\\Z)"
+              pattern = rf"(?ms)^### {re.escape(name)}\s*\n+(.*?)(?=^### |\\Z)"
               match = re.search(pattern, body)
               value = match.group(1).strip() if match else ""
               if value == "_No response_":
@@ -92,7 +96,7 @@ jobs:
               "orientation": orientation
           }
           videos.insert(0, video)
-          path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(f"ویدیو با شناسه {video['id']} به فهرست افزوده شد.")
           PY
 
