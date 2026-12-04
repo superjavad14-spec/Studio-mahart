@@ -1,6 +1,126 @@
-(()=>{const $=s=>document.querySelector(s),root=new URL("../",document.currentScript.src),dataUrl=new URL("data/videos.json",root);let videos=[],editing=null,datePicker=null;const fa=n=>new Intl.NumberFormat("fa-IR").format(n),safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));function gregorianToJalaliParts(iso){const d=new Date(iso+"T00:00:00Z");if(isNaN(d))return null;const p=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(d);const get=t=>Number(p.find(x=>x.type===t)?.value);return{y:get("year"),m:get("month"),d:get("day")}}
-function jalaliMonthStart(y,m){const start=new Date(Date.UTC(y+621,0,1));for(let i=0;i<400;i++){const d=new Date(start.getTime()+i*86400000),p=gregorianToJalaliParts(d.toISOString().slice(0,10));if(p&&p.y===y&&p.m===m&&p.d===1)return d}return null}
-function isoFromDate(d){return d.toISOString().slice(0,10)}
-function jalaliLabel(iso){const p=gregorianToJalaliParts(iso),f=n=>new Intl.NumberFormat("fa-IR",{minimumIntegerDigits:2,useGrouping:false}).format(n);return p?new Intl.NumberFormat("fa-IR").format(p.y)+"/"+f(p.m)+"/"+f(p.d):""}
-function initJalaliPicker(){const input=$("#field-date"),isoInput=$("#field-date-iso"),cal=$("#date-calendar"),open=$("#open-jalali-calendar");if(!input||!isoInput||!cal||!open)return;let selected="",viewYear=0,viewMonth=0;const now=new Date(),today=isoFromDate(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())));function setValue(iso){selected=iso||"";isoInput.value=selected;input.value=selected?jalaliLabel(selected):""}function draw(){const first=jalaliMonthStart(viewYear,viewMonth);if(!first)return;const monthName=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long",timeZone:"UTC"}).format(first);const offset=(first.getUTCDay()+1)%7;let cells="";for(let i=0;i<offset;i++)cells+='<span class="calendar-empty"></span>';let cursor=new Date(first);while(true){const iso=isoFromDate(cursor),p=gregorianToJalaliParts(iso);if(!p||p.y!==viewYear||p.m!==viewMonth)break;cells+='<button type="button" class="calendar-day '+(iso===selected?"chosen":"")+'" data-date="'+iso+'">'+new Intl.NumberFormat("fa-IR").format(p.d)+'</button>';cursor=new Date(cursor.getTime()+86400000)}cal.innerHTML='<div class="calendar-head"><button type="button" data-shift="-1" aria-label="ماه قبل">‹</button><b>'+monthName+' '+new Intl.NumberFormat("fa-IR").format(viewYear)+'</b><button type="button" data-shift="1" aria-label="ماه بعد">›</button></div><div class="calendar-week">'+["ش","ی","د","س","چ","پ","ج"].map(x=>'<span>'+x+'</span>').join("")+'</div><div class="calendar-days">'+cells+'</div><div class="calendar-foot"><button type="button" data-today="1">امروز</button><button type="button" data-clear="1">پاک‌کردن</button></div>'}function openCalendar(){const p=gregorianToJalaliParts(selected||today);viewYear=p.y;viewMonth=p.m;draw();cal.hidden=false}open.addEventListener("click",openCalendar);input.addEventListener("click",openCalendar);cal.addEventListener("click",e=>{const day=e.target.closest("[data-date]"),shift=e.target.closest("[data-shift]");if(day){setValue(day.dataset.date);cal.hidden=true;return}if(shift){viewMonth+=Number(shift.dataset.shift);if(viewMonth<1){viewMonth=12;viewYear--}if(viewMonth>12){viewMonth=1;viewYear++}draw();return}if(e.target.closest("[data-today]")){setValue(today);cal.hidden=true;return}if(e.target.closest("[data-clear]")){setValue("");cal.hidden=true}});document.addEventListener("click",e=>{if(!cal.contains(e.target)&&e.target!==input&&e.target!==open)cal.hidden=true});setValue(today);return{setValue}}
-function reset(){$("#video-form").reset();datePicker?.setValue("");editing=null;$("#form-heading").textContent="افزودن ویدیوی تازه";$("#save-video").textContent="افزودن ویدیو به فهرست";$("#cancel-edit").hidden=true}function draw(){$("#admin-total").textContent=fa(videos.length);$("#admin-video-list").innerHTML=videos.length?videos.map(v=>'<article class="admin-video-row"><div><b>'+safe(v.title)+'</b><small>'+safe(v.teacher||"مدرس ثبت نشده")+' · '+safe(v.category||"بدون دسته")+'</small></div><div class="admin-row-actions"><button data-edit="'+safe(v.id)+'">ویرایش</button><button class="danger" data-delete="'+safe(v.id)+'">حذف</button></div></article>').join(""):'<p class="muted-small">هنوز ویدیویی ثبت نشده است.</p>'}$("#admin-video-list").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit){const v=videos.find(x=>String(x.id)===String(edit.dataset.edit));if(!v)return;editing=String(v.id);$("#field-title").value=v.title||"";$("#field-description").value=v.description||"";$("#field-teacher").value=v.teacher||"";$("#field-category").value=v.category||"";$("#field-duration").value=Number(v.duration)||0;datePicker.setValue(v.date||"");$("#field-thumbnail").value=v.thumbnail||"";$("#field-video-url").value=v.videoUrl||"";$("#field-tags").value=(v.tags||[]).join("، ");$("#field-orientation").value=v.orientation||"auto";$("#form-heading").textContent="ویرایش ویدیو";$("#save-video").textContent="ثبت ویرایش";$("#cancel-edit").hidden=false;scrollTo({top:0,behavior:"smooth"})}if(del){const v=videos.find(x=>String(x.id)===String(del.dataset.delete));if(!v||!confirm("ویدیوی «"+v.title+"» از خروجی حذف شود؟"))return;videos=videos.filter(x=>String(x.id)!==String(v.id));draw();$("#admin-status").textContent="از فهرست پنل حذف شد؛ برای انتشار JSON را خروجی بگیر."}});datePicker=initJalaliPicker();$("#video-form").addEventListener("submit",e=>{e.preventDefault();const title=$("#field-title").value.trim();if(!title)return;let id=editing||("video-"+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)));if(!editing&&videos.some(x=>String(x.id)===id))id+="-"+Math.random().toString(36).slice(2,7);const v={id,title,description:$("#field-description").value.trim(),teacher:$("#field-teacher").value.trim(),category:$("#field-category").value.trim()||"عمومی",duration:Math.max(0,Number($("#field-duration").value)||0),date:$("#field-date-iso").value||new Date().toISOString().slice(0,10),thumbnail:$("#field-thumbnail").value.trim(),videoUrl:$("#field-video-url").value.trim(),tags:$("#field-tags").value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),orientation:$("#field-orientation").value};const i=videos.findIndex(x=>String(x.id)===String(id));if(i>=0)videos[i]=v;else videos.unshift(v);draw();reset();$("#admin-status").textContent="تغییر در پنل ثبت شد؛ برای انتشار فایل JSON را خروجی بگیر."});$("#cancel-edit").addEventListener("click",reset);function download(name,text,mime){const u=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}$("#export-json").addEventListener("click",()=>{download("videos.json",JSON.stringify({videos},null,2)+"\n","application/json;charset=utf-8");$("#admin-status").textContent="فایل دانلود شد؛ آن را جایگزین data/videos.json در GitHub کن."});$("#admin-logout").addEventListener("click",()=>location.replace(root.href));fetch(dataUrl).then(r=>{if(!r.ok)throw Error("JSON load failed");return r.json()}).then(d=>{videos=Array.isArray(d)?d:(Array.isArray(d.videos)?d.videos:[]);draw()}).catch(e=>{$("#admin-status").textContent="خواندن data/videos.json ناموفق بود."})})();
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const API="https://studio-mahart-api.superjavad14.workers.dev";
+const TOKEN_KEY="studioMahartAdminSession";
+const root=new URL("../",document.currentScript.src);
+let videos=[],editing=null;
+const fa=n=>new Intl.NumberFormat("fa-IR").format(n);
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const token=()=>sessionStorage.getItem(TOKEN_KEY)||"";
+function status(message,error=false){const el=$("#admin-status");if(el){el.textContent=message;el.style.color=error?"#b42318":""}}
+function loginStatus(message,error=false){const el=$("#admin-login-status");if(el){el.textContent=message;el.style.color=error?"#b42318":""}}
+async function api(path,options={}){
+  const headers={"Content-Type":"application/json",...(options.headers||{})};
+  if(token())headers.Authorization="Bearer "+token();
+  const response=await fetch(API+path,{...options,headers,cache:"no-store"});
+  let data={};try{data=await response.json()}catch{}
+  if(response.status===401){sessionStorage.removeItem(TOKEN_KEY);showLogin();throw new Error(data.error||"نشست پایان یافته است؛ دوباره وارد شو.")}
+  if(!response.ok)throw new Error(data.error||"درخواست ناموفق بود.");
+  return data;
+}
+function showLogin(){
+  $("#admin-login").hidden=false;
+  $("#admin-login").style.display="";
+  $("#admin-main").style.display="none";
+  $("#admin-logout").hidden=true;
+}
+function showPanel(){
+  $("#admin-login").hidden=true;
+  $("#admin-login").style.display="none";
+  $("#admin-main").style.display="";
+  $("#admin-logout").hidden=false;
+}
+async function loadVideos(){
+  const data=await api("/api/videos");
+  videos=Array.isArray(data.videos)?data.videos:[];
+  draw();
+}
+function draw(){
+  $("#admin-total").textContent=fa(videos.length);
+  $("#admin-video-list").innerHTML=videos.length?videos.map(v=>'<article class="admin-video-row"><div><b>'+safe(v.title)+'</b><small>'+safe(v.teacher||"مدرس ثبت نشده")+' · '+safe(v.category||"بدون دسته")+'</small></div><div class="admin-row-actions"><button type="button" data-edit="'+safe(v.id)+'">ویرایش</button><button type="button" class="danger" data-delete="'+safe(v.id)+'">حذف</button></div></article>').join(""):'<p class="muted-small">هنوز ویدیویی ثبت نشده است.</p>';
+}
+async function persist(message){
+  $("#save-video").disabled=true;
+  try{
+    await api("/api/videos",{method:"PUT",body:JSON.stringify({videos})});
+    draw();status(message+"؛ تغییرات در GitHub ذخیره شد.");
+  }catch(e){status(e.message,true);throw e}
+  finally{$("#save-video").disabled=false}
+}
+function reset(){
+  $("#video-form").reset();editing=null;
+  $("#form-heading").textContent="افزودن ویدیوی تازه";
+  $("#save-video").textContent="افزودن ویدیو و انتشار";
+  $("#cancel-edit").hidden=true;
+}
+$("#admin-login-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=$("#admin-login-submit");button.disabled=true;loginStatus("در حال بررسی رمز...");
+  try{
+    const response=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("#admin-password").value}),cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"ورود ناموفق بود.");
+    sessionStorage.setItem(TOKEN_KEY,data.token);
+    $("#admin-password").value="";
+    showPanel();await loadVideos();loginStatus("");
+  }catch(e){showLogin();loginStatus(e.message,true)}
+  finally{button.disabled=false}
+});
+$("#admin-video-list").addEventListener("click",async e=>{
+  const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");
+  if(edit){
+    const v=videos.find(x=>String(x.id)===String(edit.dataset.edit));if(!v)return;
+    editing=String(v.id);
+    $("#field-title").value=v.title||"";
+    $("#field-description").value=v.description||"";
+    $("#field-teacher").value=v.teacher||"";
+    $("#field-category").value=v.category||"";
+    $("#field-duration").value=Number(v.duration)||0;
+    $("#field-date").value=v.date||"";
+    $("#field-thumbnail").value=v.thumbnail||"";
+    $("#field-video-url").value=v.videoUrl||"";
+    $("#field-tags").value=(v.tags||[]).join("، ");
+    $("#field-orientation").value=v.orientation||"auto";
+    $("#form-heading").textContent="ویرایش ویدیو";
+    $("#save-video").textContent="ثبت و انتشار ویرایش";
+    $("#cancel-edit").hidden=false;scrollTo({top:0,behavior:"smooth"});
+  }
+  if(del){
+    const v=videos.find(x=>String(x.id)===String(del.dataset.delete));
+    if(!v||!confirm("ویدیوی «"+v.title+"» از سایت و مخزن حذف شود؟"))return;
+    const previous=videos;videos=videos.filter(x=>String(x.id)!==String(v.id));
+    try{await persist("ویدیو حذف شد")}catch{videos=previous;draw()}
+  }
+});
+$("#video-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const title=$("#field-title").value.trim();if(!title)return;
+  const id=editing||("video-"+crypto.randomUUID());
+  const video={
+    id,title,description:$("#field-description").value.trim(),
+    teacher:$("#field-teacher").value.trim(),category:$("#field-category").value.trim()||"عمومی",
+    duration:Math.max(0,Number($("#field-duration").value)||0),
+    date:$("#field-date").value||new Date().toISOString().slice(0,10),
+    thumbnail:$("#field-thumbnail").value.trim(),videoUrl:$("#field-video-url").value.trim(),
+    tags:$("#field-tags").value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),
+    orientation:$("#field-orientation").value
+  };
+  const previous=videos.map(v=>({...v}));
+  const index=videos.findIndex(x=>String(x.id)===String(id));
+  if(index>=0)videos[index]=video;else videos.unshift(video);
+  draw();
+  try{await persist(editing?"ویرایش ویدیو ثبت شد":"ویدیو منتشر شد");reset()}
+  catch{videos=previous;draw()}
+});
+$("#cancel-edit").addEventListener("click",reset);
+$("#export-json").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({videos},null,2)+"\n"],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="videos.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+$("#admin-logout").addEventListener("click",()=>{sessionStorage.removeItem(TOKEN_KEY);videos=[];reset();showLogin();location.replace(root.href+"control-room/")});
+if(token()){
+  showPanel();loadVideos().catch(e=>{showLogin();loginStatus(e.message,true)});
+}else showLogin();
+})();
