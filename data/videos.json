@@ -1,6 +1,22 @@
 {
   "videos": [
     {
+      "id": "video-6bfacd4b-a83d-4496-94a8-352500e52155",
+      "title": "آموزش ارسال ویدیو برای استودیو مهارت",
+      "description": "اگر علاقه‌مند به همکاری با استودیو مهارت هستید با آیدی @Alikhany_8 داخل ایتا در ارتباط باشید.",
+      "teacher": "استودیو مهارت",
+      "category": "شروع",
+      "duration": 53,
+      "date": "2026-12-04",
+      "thumbnail": "",
+      "videoUrl": "https://abrehamrahi.ir/o/public/WwwowLel/",
+      "tags": [
+        "شروع",
+        "استودیو"
+      ],
+      "orientation": "portrait"
+    },
+    {
       "id": "how-to-send",
       "title": "آموزش ارسال ویدیو برای استودیو مهارت",
       "description": "اگر شما هم دوست دارید برای ما ویدیو ارسال کتید، پس از مشاهده راهنما، با آیدی @alikhany_8 در ایتا مرتبط باشید",
