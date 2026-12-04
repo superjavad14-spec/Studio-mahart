@@ -40,7 +40,7 @@ jobs:
           number = int(os.environ["ISSUE_NUMBER"])
 
           def field(name, required=False):
-              pattern = rf"(?ms)^### {re.escape(name)}\s*\n+(.*?)(?=^### |\\Z)"
+              pattern = rf"(?ms)^### {re.escape(name)}\s*\n+(.*?)(?=^### |\Z)"
               match = re.search(pattern, body)
               value = match.group(1).strip() if match else ""
               if value == "_No response_":
