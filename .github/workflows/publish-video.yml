@@ -1,0 +1,105 @@
+name: انتشار ویدیو از درخواست GitHub
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  publish:
+    if: >-
+      github.event.issue.pull_request == null &&
+      github.event.comment.body == '/publish-video' &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت مخزن
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: اعتبارسنجی و افزودن ویدیو
+        env:
+          ISSUE_BODY: ${{ toJSON(github.event.issue.body) }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          python - <<'PY'
+          import json, os, re, sys
+          from datetime import date
+          from pathlib import Path
+
+          body = json.loads(os.environ["ISSUE_BODY"])
+          number = int(os.environ["ISSUE_NUMBER"])
+
+          def field(name, required=False):
+              pattern = rf"(?ms)^### {re.escape(name)}\\s*\\n+(.*?)(?=^### |\\Z)"
+              match = re.search(pattern, body)
+              value = match.group(1).strip() if match else ""
+              if value == "_No response_":
+                  value = ""
+              if required and not value:
+                  raise SystemExit(f"فیلد الزامی خالی است: {name}")
+              return value
+
+          title = field("عنوان ویدیو", True)
+          teacher = field("نام مدرس", True)
+          category = field("دسته‌بندی", True)
+          duration_text = field("مدت ویدیو (ثانیه)", True)
+          date_text = field("تاریخ انتشار میلادی", True)
+          orientation = field("جهت ویدیو", True)
+          video_url = field("لینک عمومی ویدیو", True)
+          thumbnail = field("لینک تصویر بندانگشتی (اختیاری)")
+          description = field("توضیحات")
+          tags_text = field("برچسب‌ها")
+
+          if not duration_text.isdigit():
+              raise SystemExit("مدت ویدیو باید عدد صحیح باشد.")
+          try:
+              date.fromisoformat(date_text)
+          except ValueError:
+              raise SystemExit("تاریخ باید معتبر و با قالب YYYY-MM-DD باشد.")
+          if orientation not in ("auto", "landscape", "portrait"):
+              raise SystemExit("جهت ویدیو نامعتبر است.")
+          if not re.match(r"^https://", video_url, re.I):
+              raise SystemExit("لینک ویدیو باید با https شروع شود.")
+          if thumbnail and not re.match(r"^https://", thumbnail, re.I):
+              raise SystemExit("لینک تصویر باید با https شروع شود.")
+
+          path = Path("data/videos.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          videos = data.get("videos")
+          if not isinstance(videos, list):
+              raise SystemExit("ساختار data/videos.json معتبر نیست.")
+          if any(v.get("videoUrl", "").rstrip("/") == video_url.rstrip("/") for v in videos):
+              raise SystemExit("این لینک ویدیو قبلاً در فهرست ثبت شده است.")
+
+          tags = [x.strip() for x in re.split(r"[,،]", tags_text) if x.strip()]
+          video = {
+              "id": f"github-issue-{number}",
+              "title": title,
+              "description": description,
+              "teacher": teacher,
+              "category": category,
+              "duration": int(duration_text),
+              "date": date_text,
+              "thumbnail": thumbnail,
+              "videoUrl": video_url,
+              "tags": tags,
+              "orientation": orientation
+          }
+          videos.insert(0, video)
+          path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(f"ویدیو با شناسه {video['id']} به فهرست افزوده شد.")
+          PY
+
+      - name: ثبت تغییر در GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/videos.json
+          git commit -m "Add video from issue #${{ github.event.issue.number }}"
+          git push origin HEAD:main
