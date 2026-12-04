@@ -1,0 +1,85 @@
+name: ثبت ویدیوی جدید
+description: ارسال اطلاعات یک ویدیو برای بررسی و انتشار در استودیو مهارت
+title: "[ویدیو] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        اطلاعات را کامل وارد کنید. پس از ثبت درخواست، مدیر مخزن باید در بخش نظرات دقیقاً دستور `/publish-video` را ارسال کند تا ویدیو به فهرست سایت اضافه شود.
+  - type: input
+    id: title
+    attributes:
+      label: عنوان ویدیو
+      placeholder: عنوان کامل ویدیو
+    validations:
+      required: true
+  - type: input
+    id: teacher
+    attributes:
+      label: نام مدرس
+    validations:
+      required: true
+  - type: input
+    id: category
+    attributes:
+      label: دسته‌بندی
+      placeholder: عمومی
+    validations:
+      required: true
+  - type: input
+    id: duration
+    attributes:
+      label: مدت ویدیو (ثانیه)
+      placeholder: "300"
+    validations:
+      required: true
+      pattern: "^[0-9]+$"
+      message: مدت باید عدد صحیح و برحسب ثانیه باشد.
+  - type: input
+    id: date
+    attributes:
+      label: تاریخ انتشار میلادی
+      description: با قالب YYYY-MM-DD؛ مانند 2026-12-04
+      placeholder: "2026-12-04"
+    validations:
+      required: true
+      pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      message: تاریخ را با قالب YYYY-MM-DD وارد کنید.
+  - type: dropdown
+    id: orientation
+    attributes:
+      label: جهت ویدیو
+      options:
+        - auto
+        - landscape
+        - portrait
+    validations:
+      required: true
+  - type: input
+    id: video_url
+    attributes:
+      label: لینک عمومی ویدیو
+      placeholder: https://...
+    validations:
+      required: true
+  - type: input
+    id: thumbnail
+    attributes:
+      label: لینک تصویر بندانگشتی (اختیاری)
+      placeholder: https://...
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: توضیحات
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: tags
+    attributes:
+      label: برچسب‌ها
+      description: با ویرگول انگلیسی یا فارسی جدا کنید.
+    validations:
+      required: false
