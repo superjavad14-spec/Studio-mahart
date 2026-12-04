@@ -120,13 +120,13 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true, service: "studio-mahart-api" }, 200, origin);
 
     if (url.pathname === "/api/login" && request.method === "POST") {
-      if (!env.PANEL_PASSWORD || !env.SESSION_SECRET) return json({ error: "تنظیمات ورود روی سرور کامل نشده است." }, 503, origin);
+      if (!env.Panel_Password || !env.SESSION_SECRET) return json({ error: "تنظیمات ورود روی سرور کامل نشده است." }, 503, origin);
       let body;
       try { body = await request.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400, origin); }
       const password = typeof body.password === "string" ? body.password : "";
       const [providedHash, expectedHash] = await Promise.all([
         crypto.subtle.digest("SHA-256", new TextEncoder().encode(password)),
-        crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.PANEL_PASSWORD))
+        crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.Panel_Password))
       ]);
       if (!crypto.subtle.timingSafeEqual(providedHash, expectedHash)) {
         return json({ error: "رمز عبور نادرست است." }, 401, origin);
